@@ -1,0 +1,14 @@
+name: t
+on: {push: {branches: ['ci/**']}}
+permissions: {contents: read}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {ref: [5ee4fa7ff436a2f523fd364b6e10e0e76d098c3d, 9bc4ff283132a66de569cd585e560ecf4e79662b]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ matrix.ref }}'}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: '8.3', extensions: 'sqlite3, gd, intl, zip, mbstring, curl', ini-values: 'memory_limit=512M'}
+      - run: for f in $(git ls-files 'includes/ical*.php' 'endpoints/subscription/*.php' 'api/subscriptions/*.php'); do php -l $f; done
+      - run: php tests/run.php
