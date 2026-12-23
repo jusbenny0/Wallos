@@ -1,0 +1,30 @@
+name: kontrola
+on: {push: {branches: ['ci/kontrola-ical']}}
+permissions: {contents: read}
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, path: k}
+      - uses: actions/checkout@v4
+        with: {ref: 5ee4fa7ff436a2f523fd364b6e10e0e76d098c3d, path: base}
+      - uses: actions/checkout@v4
+        with: {ref: 9bc4ff283132a66de569cd585e560ecf4e79662b, path: fix}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: '8.3', extensions: 'sqlite3, gd, intl, zip, mbstring, curl', ini-values: 'memory_limit=512M'}
+      - run: pip install -q icalendar==6.1.0 vobject==0.9.9
+      - run: npm i --prefix k/kontrola --silent ical.js@2.1.0
+      - name: matrix
+        run: cp -r base mbase; cp -r fix mfix; python3 k/kontrola/run.py mbase mfix
+      - name: suites
+        if: always()
+        run: |
+          for d in base fix; do echo "== $d"; php $d/tests/run.php | tail -4; done
+          echo "== new test file on base source"
+          cp -r base t1; cp fix/tests/cases/ical_export_test.php t1/tests/cases/; php t1/tests/run.php ical | tail -30 || true
+          echo "== helper fixed, endpoints from base"
+          cp fix/includes/ical_helper.php t1/includes/; php t1/tests/run.php ical | tail -15 || true
+          echo "== only trigger wiring kept, settings query removed from export"
+          cp -r fix t2; sed -i "s/\$globalNotificationDays = .*/\$x = 1;/" t2/endpoints/subscription/exportcalendar.php; php t2/tests/run.php ical | tail -5 || true
