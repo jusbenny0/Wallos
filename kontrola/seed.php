@@ -14,6 +14,7 @@ foreach ($globals as $u => $g) {
     wallos_test_create_user($db, $u, "u$u");
     $db->exec("UPDATE user SET ical_token = 'tok$u' WHERE id = $u");
     $db->exec("INSERT OR IGNORE INTO household (id, name, user_id) VALUES (" . (800 + $u) . ", 'M', $u)");
+    $db->exec("INSERT INTO payment_methods (id, name, icon, enabled, user_id) VALUES (" . (700 + $u) . ", 'P', '', 1, $u)");
     if ($g !== 'none') {
         $db->exec("INSERT INTO notification_settings (days, user_id) VALUES (" . ($g === null ? 'NULL' : $g) . ", $u)");
     }
@@ -23,7 +24,7 @@ foreach ($globals as $u => $g) {
             for ($off = 0; $off <= 6; $off++) {
                 $id = $u * 10000 + $notify * 1000 + $vi * 100 + $off;
                 $st = $db->prepare("INSERT INTO subscriptions (id, user_id, name, price, currency_id, cycle, frequency, next_payment, inactive, notify, notify_days_before, payment_method_id, payer_user_id, category_id, notes, url)
-                    VALUES ($id, $u, :n, 10, " . wallos_test_currency_id($u, 0) . ", 3, 1, :d, 0, $notify, :v, 1, " . (800 + $u) . ", 1, '', '')");
+                    VALUES ($id, $u, :n, 10, " . wallos_test_currency_id($u, 0) . ", 3, 1, :d, 0, $notify, :v, " . (700 + $u) . ", " . (800 + $u) . ", 1, '', '')");
                 $st->bindValue(':n', "s$id");
                 $st->bindValue(':d', date('Y-m-d', strtotime("+$off days")));
                 if ($v === '') { $st->bindValue(':v', '', SQLITE3_TEXT); }
